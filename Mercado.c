@@ -236,6 +236,10 @@ int remove_acoes_disponives(Mercado* mercado, Acao* acao, unsigned int quantidad
     return -1;
 }
 
+int efetuar_transacoes(Mercado* mercado){
+    
+}
+
 int find_investidor_corretoras(Mercado* mercado, int idInvestidor){
 
     if(!mercado){

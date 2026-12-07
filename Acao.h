@@ -37,6 +37,7 @@ typedef struct acao_instance{
 Acao* create_acao(int id, const char* nome);
 int destroy_acao(Acao* acao);
 int troca_nome_acao(Acao* acao, const char* nome);
+int print_acao(Acao* acao);
 
 /*--------------------------------------------------------------------*/
 

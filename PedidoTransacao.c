@@ -1,5 +1,6 @@
 #include "PedidoTransacao.h"
 #include <stdlib.h>
+#include <stdio.h>
 
 PedidoTransacao* create_pedido(int id, Carteira* comprador, unsigned int quantidade, float preco){
 
@@ -32,4 +33,12 @@ int destroy_pedido(PedidoTransacao* pedido){
 
     free(pedido);
     return 0;
+}
+
+int print_pedido(PedidoTransacao* pedido){
+    if(!pedido){
+        return -1;
+    }
+
+    printf("ID:%i Maker:%s quant:%i preco:%f\n", pedido->id, pedido->comprador->dono, pedido->quantidade, pedido->preco);
 }

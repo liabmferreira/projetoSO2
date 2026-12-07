@@ -35,6 +35,8 @@ int remove_investidor_autonomo(Mercado* mercado, int id);
 int add_acoes_disponiveis(Mercado* mercado, Acao* acao, unsigned int quantidade);
 int remove_acoes_disponives(Mercado* mercado, Acao* acao, unsigned int quantidade);
 
+int efetuar_transacoes(Mercado* mercado);
+
 int find_investidor_corretoras(Mercado* mercado, int idInvestidor);
 int find_investidor_autonomo(Mercado* mercado, int idInvestidor);
 int find_investidor_mercado(Mercado* mercado, int idInvestidor);

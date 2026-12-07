@@ -3,6 +3,7 @@
 #include "PedidoTransacao.h"
 #include <stdlib.h>
 #include <string.h>
+#include <stdio.h>
 
 int troca_nome_acao(Acao* acao, const char* nome){
     if(!acao){
@@ -66,6 +67,27 @@ int destroy_acao(Acao* acao){
     free(acao->nome);
     free(acao);
 
+    return 0;
+}
+
+int print_acao(Acao* acao){
+    if(!acao){
+        return -1;
+    }
+
+    printf("ID: %i %s\n", acao->id, acao->nome);
+
+    printf("--- PEDIDOS VENDA ---\n");
+    for (size_t i = 0; i < acao->orderBook->nPedidosVenda; i++)
+    {
+        print_pedido(acao->orderBook->pedidosVenda[i]);
+    }
+    printf("--- PEDIDOS COMPRA ---\n");
+    for (size_t i = 0; i < acao->orderBook->nPedidosCompra; i++)
+    {
+        print_pedido(acao->orderBook->pedidosCompra[i]);
+    }
+    
     return 0;
 }
 
@@ -143,26 +165,49 @@ int destroy_orderBook(OrderBook* orderBook){
     return 0;
 }
 
+//Permite adicionar um pedido de venda de forma a que a lista de pedidos de venda fique sempre organizada do mais barato para o mais caro
 int add_pedido_venda(Acao* acao, int id, Carteira* vendedor, unsigned int quantidade, float preco){
     if(!acao || !vendedor){
         return -1;
     }
 
+    //Duplica o tamanho da array de pedidos de venda caso esteja cheia
     if(acao->orderBook->nPedidosVenda == acao->orderBook->capacidadePedidosVenda){
         PedidoTransacao** newPedidosVenda = (PedidoTransacao**)realloc(acao->orderBook->pedidosVenda, acao->orderBook->capacidadePedidosVenda * 2 * sizeof(PedidoTransacao*));
         if(newPedidosVenda == NULL){
             return -1;
         }
+        acao->orderBook->pedidosVenda = newPedidosVenda;
         acao->orderBook->capacidadePedidosVenda *= 2;
     }
 
+    //Cria o pedido em memoria e retorna erro se nao for possivel criar
     PedidoTransacao* pedido = create_pedido(id, vendedor, quantidade, preco);
     if(pedido == NULL){
         return -1;
     }
 
-    acao->orderBook->pedidosVenda[acao->orderBook->nPedidosVenda] = pedido;
-    acao->orderBook->pedidosVenda++;
+    //Descobre qual o index em que o pedido deve ser introduzido para que a lista fique organizada por preço crescente
+    unsigned int index = 0; 
+    for (size_t i = 0; i < acao->orderBook->nPedidosVenda; i++)
+    {
+        if(preco < acao->orderBook->pedidosVenda[i]->preco){
+            break;
+        }
+        index++;
+    }
+
+    //Da shift a array para a direita (do fim para o inicio) para caber o novo valor
+    if(acao->orderBook->nPedidosVenda != 0){
+        for (size_t i = acao->orderBook->nPedidosVenda; i > index; i--)
+        {
+            acao->orderBook->pedidosVenda[i] = acao->orderBook->pedidosVenda[i - 1];
+        }
+    }
+
+    //Define o pedido e incrementa o numero de nPedidos
+    acao->orderBook->pedidosVenda[index] = pedido;
+    acao->orderBook->nPedidosVenda++;
     return 0;
 }
 
@@ -185,25 +230,48 @@ int remove_pedido_venda(Acao* acao, int id){
     return -1;
 }
 
+//Permite adicionar um pedido de compra de forma a que a lista de pedidos de compra fique sempre organizada do mais caro para o mais barato
 int add_pedido_compra(Acao* acao, int id, Carteira* comprador, unsigned int quantidade, float preco){
     if(!acao || !comprador){
         return -1;
     }
 
+    //Duplica o tamanho da array caso não exista mais espaço disponivel
     if(acao->orderBook->nPedidosCompra == acao->orderBook->capacidadePedidosCompra){
         PedidoTransacao** newPedidosCompra = (PedidoTransacao**)realloc(acao->orderBook->pedidosCompra, acao->orderBook->capacidadePedidosCompra * 2 * sizeof(PedidoTransacao*));
         if(newPedidosCompra == NULL){
             return -1;
         }
+        acao->orderBook->pedidosCompra = newPedidosCompra;
         acao->orderBook->capacidadePedidosCompra *= 2;
     }
 
+    //Cria o pedido em memoria e retorna erro se nao for possivel criar
     PedidoTransacao* pedido = create_pedido(id, comprador, quantidade, preco);
     if(pedido == NULL){
         return -1;
     }
 
-    acao->orderBook->pedidosCompra[acao->orderBook->nPedidosCompra] = pedido;
+    //Encontra o index em que o novo pedido deve ser introduzido
+    unsigned int index = 0;
+    for (size_t i = 0; i < acao->orderBook->nPedidosCompra; i++)
+    {
+        if(acao->orderBook->pedidosCompra[i]->preco < preco){
+            break;
+        }
+        index++;
+    }
+
+    //Da shift a array para a direita (do fim para o inicio) para caber o novo valor
+    if(acao->orderBook->nPedidosCompra != 0){
+        for (size_t i = acao->orderBook->nPedidosCompra; i > index; i--)
+        {
+            acao->orderBook->pedidosCompra[i] = acao->orderBook->pedidosCompra[i - 1];
+        }
+    }   
+
+    //Define o pedido e incrementa o numero de nPedidos
+    acao->orderBook->pedidosCompra[index] = pedido;
     acao->orderBook->nPedidosCompra++;
     return 0;
 }

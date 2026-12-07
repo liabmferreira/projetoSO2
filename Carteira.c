@@ -1,6 +1,7 @@
 #include "Carteira.h"
 #include <stdlib.h>
 #include <string.h>
+#include <stdio.h>
 
 Carteira* create_carteira(int id, const char* dono){
 
@@ -48,6 +49,20 @@ int destroy_carteira(Carteira* carteira){
     free(carteira->acoes);
     free(carteira->dono);
     free(carteira);
+
+    return 0;
+}
+
+int print_carteira(Carteira* carteira){
+    if(!carteira){
+        return -1;
+    }
+
+    printf("--- ID:%i %s ---\n", carteira->id, carteira->dono);
+    for (size_t i = 0; i < carteira->nAcoes; i++)
+    {
+        printf("ID: %i %s %i\n", carteira->acoes[i]->acao->id, carteira->acoes[i]->acao->nome, carteira->acoes[i]->quantidade);
+    }
 
     return 0;
 }
