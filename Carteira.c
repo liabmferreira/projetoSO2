@@ -1,7 +1,8 @@
 #include "Carteira.h"
 #include <stdlib.h>
+#include <string.h>
 
-Carteira* create_carteira(int id, char dono[256]){
+Carteira* create_carteira(int id, const char* dono){
 
     Carteira* carteira = (Carteira*)malloc(sizeof(Carteira));
 
@@ -16,14 +17,16 @@ Carteira* create_carteira(int id, char dono[256]){
         return NULL;
     }
 
-    carteira->id = id;
-    
-    unsigned char i = 0;
-    while(dono[i] != '\0'){
-        carteira->dono[i] = dono[i];
-        i++;
+    char* donoCarteira = (char*)malloc(strlen(dono) * sizeof(char));
+    if(donoCarteira == NULL){
+        free(carteira->acoes);
+        free(carteira);
+        return NULL;
     }
-    
+    carteira->dono = donoCarteira;
+    strcpy(carteira->dono, dono);
+
+    carteira->id = id; 
     carteira->nAcoes = 0;
     carteira->capacidade = CAPACIDA_INICIAL_CARTEIRA;
     carteira->dinheiro = 0;
@@ -42,24 +45,25 @@ int destroy_carteira(Carteira* carteira){
     {
         free(carteira->acoes[i]);
     }
-    
-
     free(carteira->acoes);
+    free(carteira->dono);
     free(carteira);
 
     return 0;
 }
 
-int trocar_dono_carteira(Carteira* carteira, char dono[256]){
+int trocar_dono_carteira(Carteira* carteira, const char* dono){
     if(!carteira){
         return -1;
     }
 
-    unsigned char i = 0;
-    while(dono[i] != '\0'){
-        carteira->dono[i] = dono[i];
-        i++;
+    char* newDono = (char*)realloc(carteira->dono, strlen(dono) * sizeof(char));
+    if(newDono == NULL){
+        return -1;
     }
+    carteira->dono = newDono;
+    
+    strcpy(carteira->dono, dono);
 
     return 0;
 }

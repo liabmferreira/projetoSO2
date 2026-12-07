@@ -1,7 +1,8 @@
 #include "Corretora.h"
 #include <stdlib.h>
+#include <string.h>
 
-Corretora* create_corretora(int id, char nome[256]){
+Corretora* create_corretora(int id, const char* nome){
 
     Corretora* corretora = (Corretora*)malloc(sizeof(Corretora));
 
@@ -16,17 +17,20 @@ Corretora* create_corretora(int id, char nome[256]){
         return NULL;
     }
 
+    char* corretoraNome = (char*)malloc(strlen(nome) * sizeof(char));
+
+    if(corretoraNome == NULL){
+        free(corretora->clientes);
+        free(corretora);
+        return NULL;
+    }
+    corretora->nome = corretoraNome;
+    strcpy(corretora->nome, nome);
+
     corretora->clientes = clientes;
     corretora->id = id;
     corretora->capacidadeClientes = CAPACIDADE_INICIAL_CLIENTES;
     corretora->nClientes = 0;
-
-    unsigned char i = 0;
-    while (nome[i] != '\0')
-    {
-        corretora->nome[i] = nome[i];
-        i++;
-    }
     
     return corretora;
 }
@@ -42,6 +46,7 @@ int destroy_corretora(Corretora* corretora){
         destroy_carteira(corretora->clientes[i]);
     }
 
+    free(corretora->nome);
     free(corretora->clientes);
     free(corretora);
     return 0;

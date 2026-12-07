@@ -1,20 +1,23 @@
+#ifndef CARTEIRA_H
+#define CARTEIRA_H
+
 #include "Acao.h"
 
 #define CAPACIDA_INICIAL_CARTEIRA 3
 
-typedef struct {
+struct Carteira{
     int id;
-    char dono[256];
+    char* dono;
     unsigned int nAcoes;
     unsigned int capacidade;
     float dinheiro;
     acao_instance** acoes;
-} Carteira;
+};
 
-Carteira* create_carteira(int id, char dono[256]);
+Carteira* create_carteira(int id, const char* dono);
 int destroy_carteira(Carteira* carteira);
-int trocar_dono_carteira(Carteira* carteira, char dono[256]);
+int trocar_dono_carteira(Carteira* carteira, const char* dono);
 int add_acao(Carteira* carteira, Acao* acao, unsigned int quantidade);
 int remove_acao(Carteira* carteira, int idAcao, unsigned int quantidade);
 acao_instance* find_acao(Carteira* carteira, int idAcao);
-
+#endif
