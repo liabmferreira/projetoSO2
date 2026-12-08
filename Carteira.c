@@ -61,7 +61,7 @@ int print_carteira(Carteira* carteira){
         return -1;
     }
 
-    printf("--- ID:%i %s ---\n", carteira->id, carteira->dono);
+    printf("--- ID:%i %s %f$ ---\n", carteira->id, carteira->dono, carteira->dinheiro);
     for (size_t i = 0; i < carteira->nAcoes; i++)
     {
         printf("ID: %i %s %i\n", carteira->acoes[i]->acao->id, carteira->acoes[i]->acao->nome, carteira->acoes[i]->quantidade);

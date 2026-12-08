@@ -42,3 +42,36 @@ int print_pedido(PedidoTransacao* pedido){
 
     printf("ID:%i Maker:%s quant:%i preco:%f\n", pedido->id, pedido->comprador->dono, pedido->quantidade, pedido->preco);
 }
+
+int realizar_compra(Acao* acao, PedidoTransacao* pedidoCompra, PedidoTransacao* pedidoVenda){
+
+    if(!pedidoCompra || !pedidoVenda || !acao){
+        return -1;
+    }
+
+   unsigned int qtdTransacao = pedidoCompra->quantidade;
+
+    if (pedidoVenda->quantidade < qtdTransacao) {
+        qtdTransacao = pedidoVenda->quantidade;
+    }
+
+
+    if (pedidoVenda->preco > 0) {
+        unsigned int maxComSaldo = (unsigned int)(pedidoCompra->comprador->dinheiro / pedidoVenda->preco);
+        if (maxComSaldo < qtdTransacao) {
+            qtdTransacao = maxComSaldo;
+        }
+    }
+
+    pedidoCompra->quantidade -= qtdTransacao;
+    pedidoVenda->quantidade -= qtdTransacao;
+
+    float valorTotal = qtdTransacao * pedidoVenda->preco;
+    pedidoCompra->comprador->dinheiro -= valorTotal;
+    pedidoVenda->comprador->dinheiro += valorTotal;
+
+    add_acao(pedidoCompra->comprador, acao, qtdTransacao);
+    remove_acao(pedidoVenda->comprador, acao->id, qtdTransacao);
+
+    return 0;
+}

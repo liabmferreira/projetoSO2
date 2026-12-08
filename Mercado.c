@@ -2,7 +2,9 @@
 #include "Carteira.h"
 #include "Corretora.h"
 #include "Mercado.h"
+#include "PedidoTransacao.h"
 #include <stdlib.h>
+#include <stdio.h>
 
 Mercado* create_mercado(){
 
@@ -267,8 +269,46 @@ int remove_acao_disponivel(Mercado* mercado, Acao* acao){
 
 //Funcao usada para verificar se existem correspondencias entre os pedidos de ccompra e venda de cada acao, se existirem devem ser efetuadas as trocas
 int efetuar_transacoes(Mercado* mercado){
+    if(!mercado){
+        return -1;
+    }
 
 
+    for (size_t a = 0; a < mercado->nAcoesDisponiveis; a++)
+    {
+        Acao* acao = mercado->acoeesDisponiveis[a];
+        OrderBook* orderBook = acao->orderBook;
+
+        for (size_t c = 0; c < orderBook->nPedidosCompra; c++)
+        {
+            PedidoTransacao* pedidoCompra = orderBook->pedidosCompra[c];
+
+            for (size_t v = 0; v < orderBook->nPedidosVenda; v++)
+            {
+                PedidoTransacao* pedidoVenda = orderBook->pedidosVenda[v];
+
+                //Passa para o proximo pedido de compra caso chegue a vendas demasiado caras
+                if(pedidoVenda->preco > pedidoCompra->preco){
+                    break;
+                }
+
+                realizar_compra(acao, pedidoCompra, pedidoVenda);
+
+                //Remove o pedido de venda do order book se ele ficou completo
+                if(pedidoVenda->quantidade == 0){
+                    remove_pedido_venda(acao, pedidoVenda->id);
+                }
+
+                //Passa para o proximo pedido de compra caso o pedido de compra esteja concluido e remove o pedido da lista de pedidos de compra
+                if(pedidoCompra->quantidade == 0){
+                    remove_pedido_compra(acao, pedidoCompra->id);
+                    break;
+                }                
+            }         
+        }    
+    } 
+    
+    return 0;
 }
 
 int find_investidor_corretoras(Mercado* mercado, int idInvestidor){

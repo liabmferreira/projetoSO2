@@ -12,6 +12,7 @@ struct PedidoTransacao
 };
 
 PedidoTransacao* create_pedido(int id, Carteira* comprador, unsigned int quantidade, float preco);
+int realizar_compra(Acao* acao, PedidoTransacao* pedidoCompra, PedidoTransacao* pedidoVenda);
 int destroy_pedido(PedidoTransacao* pedido);
 int print_pedido(PedidoTransacao* pedido);
 #endif
