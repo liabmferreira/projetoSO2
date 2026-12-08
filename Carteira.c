@@ -3,6 +3,7 @@
 #include <string.h>
 #include <stdio.h>
 
+
 Carteira* create_carteira(int id, const char* dono){
 
     Carteira* carteira = (Carteira*)malloc(sizeof(Carteira));
@@ -11,14 +12,14 @@ Carteira* create_carteira(int id, const char* dono){
         return NULL;
     }
 
-    acao_instance** acoes = (acao_instance**)malloc(sizeof(acao_instance*) * CAPACIDA_INICIAL_CARTEIRA);
+    acao_instance** acoes = (acao_instance**)malloc(sizeof(acao_instance*) * CAPACIDADE_INICIAL_CARTEIRA);
 
     if(acoes == NULL){
         free(carteira);
         return NULL;
     }
 
-    char* donoCarteira = (char*)malloc(strlen(dono) * sizeof(char));
+    char* donoCarteira = (char*)malloc((strlen(dono) + 1) * sizeof(char));
     if(donoCarteira == NULL){
         free(carteira->acoes);
         free(carteira);
@@ -29,8 +30,8 @@ Carteira* create_carteira(int id, const char* dono){
 
     carteira->id = id; 
     carteira->nAcoes = 0;
-    carteira->capacidade = CAPACIDA_INICIAL_CARTEIRA;
-    carteira->dinheiro = 0;
+    carteira->capacidade = CAPACIDADE_INICIAL_CARTEIRA;
+    carteira->dinheiro = DINHEIRO_INICIAL_CARTEIRA;
     carteira->acoes = acoes;
 
     return carteira;
@@ -44,8 +45,9 @@ int destroy_carteira(Carteira* carteira){
 
     for (size_t i = 0; i < carteira->nAcoes; i++)
     {
-        free(carteira->acoes[i]);
+        destroy_acao_instance(carteira->acoes[i]);
     }
+
     free(carteira->acoes);
     free(carteira->dono);
     free(carteira);
@@ -53,6 +55,7 @@ int destroy_carteira(Carteira* carteira){
     return 0;
 }
 
+//Imprime a informacao sobre uma carteira e a lista de copias de acoes que possui
 int print_carteira(Carteira* carteira){
     if(!carteira){
         return -1;
@@ -72,7 +75,7 @@ int trocar_dono_carteira(Carteira* carteira, const char* dono){
         return -1;
     }
 
-    char* newDono = (char*)realloc(carteira->dono, strlen(dono) * sizeof(char));
+    char* newDono = (char*)realloc(carteira->dono, (strlen(dono) + 1) * sizeof(char));
     if(newDono == NULL){
         return -1;
     }
@@ -83,6 +86,7 @@ int trocar_dono_carteira(Carteira* carteira, const char* dono){
     return 0;
 }
 
+//Adiciona uma copia de acao com a quantidade especificada
 int add_acao(Carteira* carteira, Acao* acao, unsigned int quantidade){
 
     if(!carteira || !acao){
@@ -120,7 +124,9 @@ int add_acao(Carteira* carteira, Acao* acao, unsigned int quantidade){
     return 0;
 }
 
-//Para remover sempre a acao posso passar quantidade -1, que automaticamente elimina a acao da lista
+//Remove a quantidade especificada da copia da acao presente na carteira
+//Se o valor a remover for maior que a quantidade que a carteira possui, a copis da acao é removida da lista de cópia de acao
+//Para remover sempre a acao posso passar quantidade -1, como a quantidade é unsigned -1 resulta no valor maximo de unsigned int, que automaticamente elimina a acao da lista
 int remove_acao(Carteira* carteira, int idAcao, unsigned int quantidade){
 
     if(!carteira){
@@ -131,11 +137,13 @@ int remove_acao(Carteira* carteira, int idAcao, unsigned int quantidade){
     {
         if(carteira->acoes[i]->acao->id == idAcao){
 
+            //Remove a quantidade especificada caso o utilizador continue com quantidade positiva de acoes no fim da remocao
             if(carteira->acoes[i]->quantidade > quantidade){
                 carteira->acoes[i]->quantidade -= quantidade;
                 return 0;
             }
 
+            //Apaga a copia de acao da lista e da shift a lista de copias de acoes para que nao fiquem valores perdidos no meio da array
             destroy_acao_instance(carteira->acoes[i]);
             for (size_t w = i; w < carteira->nAcoes - 1; w++)
             {

@@ -3,15 +3,17 @@
 
 #include "Acao.h"
 
-#define CAPACIDA_INICIAL_CARTEIRA 3
+#define CAPACIDADE_INICIAL_CARTEIRA 3
+#define DINHEIRO_INICIAL_CARTEIRA 1000
 
+//Estrututa que contem a informacao da carteira e uma lista para as copias de acoes que tem 
 struct Carteira{
     int id;
     char* dono;
     unsigned int nAcoes;
     unsigned int capacidade;
     float dinheiro;
-    acao_instance** acoes;
+    acao_instance** acoes; //Lista que contem ponteiros para copias de acoes
 };
 
 Carteira* create_carteira(int id, const char* dono);

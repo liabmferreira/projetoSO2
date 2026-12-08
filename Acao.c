@@ -5,6 +5,7 @@
 #include <string.h>
 #include <stdio.h>
 
+//Troca o nome de uma acao, como altera memória partilhada tem de bloquear threads
 int troca_nome_acao(Acao* acao, const char* nome){
     if(!acao){
         return -1;
@@ -12,9 +13,10 @@ int troca_nome_acao(Acao* acao, const char* nome){
 
     pthread_mutex_lock(&acao->mutex);
 
-    char* newNome = (char*)realloc(acao->nome ,strlen(nome) * sizeof(char));
+    char* newNome = (char*)realloc(acao->nome ,(strlen(nome) + 1) * sizeof(char));
 
     if(newNome == NULL){
+        pthread_mutex_unlock(&acao->mutex);
         return -1;
     }
 
@@ -33,7 +35,7 @@ Acao* create_acao(int id, const char* nome){
         return NULL;
     }
 
-    char* acaoNome = (char*)malloc(strlen(nome) * sizeof(char));
+    char* acaoNome = (char*)malloc((strlen(nome) + 1) * sizeof(char));
 
     if(acaoNome == NULL){
         free(acao);
@@ -64,12 +66,16 @@ int destroy_acao(Acao* acao){
     }
 
     pthread_mutex_destroy(&acao->mutex);
+
+    destroy_orderBook(acao->orderBook);
+    
     free(acao->nome);
     free(acao);
 
     return 0;
 }
 
+//Imprime a informação de uma ação e o que está contido no seu order book
 int print_acao(Acao* acao){
     if(!acao){
         return -1;
@@ -93,6 +99,8 @@ int print_acao(Acao* acao){
 
 /*--------------------------------------------------------------------------------*/
 
+//Cria uma copia de uma acao para ser guardada numa carteira
+//Como aponta para a estrutura original da acao tem sempre a mesma informacao que a acao original
 acao_instance* instance_acao(Acao* acao, unsigned int quantidade){
 
     if(!acao){
@@ -113,6 +121,7 @@ acao_instance* instance_acao(Acao* acao, unsigned int quantidade){
     return instance;
 }
 
+//Destroi a copia da acao sem destruir a estrutura que contem informacao sobre a acao
 int destroy_acao_instance(acao_instance* instance){
     if(!instance){
         return -1;
@@ -124,6 +133,7 @@ int destroy_acao_instance(acao_instance* instance){
 
 /*--------------------------------------------------------------------------------*/
 
+//Cria um orderbook (chamado quando se cria uma acao nova) para guardar a informacao referente a orders de cada funcao
 OrderBook* create_orderBook(){
 
      OrderBook* orderBook = (OrderBook*)malloc(sizeof(OrderBook));
@@ -159,8 +169,18 @@ int destroy_orderBook(OrderBook* orderBook){
         return -1;
     }
 
-    free(orderBook->pedidosCompra);
+    for (size_t i = 0; i < orderBook->nPedidosVenda; i++)
+    {
+       destroy_pedido(orderBook->pedidosVenda[i]);
+    }
     free(orderBook->pedidosVenda);
+
+    for (size_t i = 0; i < orderBook->nPedidosCompra; i++)
+    {
+       destroy_pedido(orderBook->pedidosCompra[i]);
+    }
+    free(orderBook->pedidosCompra);
+    
     free(orderBook);
     return 0;
 }
@@ -219,6 +239,7 @@ int remove_pedido_venda(Acao* acao, int id){
     for (size_t i = 0; i < acao->orderBook->nPedidosVenda; i++)
     {
         if(acao->orderBook->pedidosVenda[i]->id == id){
+            //Da shift aos elemetos da array para a esquerda a comecar no elemento removido, assim a array nao fica com valores perdidos no meio
             for (size_t w = i; w < acao->orderBook->nPedidosVenda - 1; w++)         {
                 acao->orderBook->pedidosVenda[w] = acao->orderBook->pedidosVenda[w + 1];
             }
@@ -285,6 +306,8 @@ int remove_pedido_compra(Acao* acao, int id){
     for (size_t i = 0; i < acao->orderBook->nPedidosCompra; i++)
     {
         if(acao->orderBook->pedidosCompra[i]->id == id){
+
+            //Da shift aos elemetos da array para a esquerda a comecar no elemento removido, assim a array nao fica com valores perdidos no meio
             for (size_t w = i; w < acao->orderBook->nPedidosCompra - 1; w++)         {
                 acao->orderBook->pedidosCompra[w] = acao->orderBook->pedidosCompra[w + 1];
             }
@@ -294,14 +317,4 @@ int remove_pedido_compra(Acao* acao, int id){
     }
     
     return -1;
-}
-
-int destroy_order_book(OrderBook* orderBook){
-    if(!orderBook){
-        return -1;
-    }
-
-    free(orderBook->pedidosCompra);
-    free(orderBook->pedidosVenda);
-    return 0;
 }

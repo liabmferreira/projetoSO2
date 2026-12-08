@@ -5,35 +5,30 @@
 
 int main(void) {
 
-    Acao* acao1 = create_acao(1, "Apple");
-
     Mercado* mercado = create_mercado();
-    Corretora* corretora1 = create_corretora(1, "Corretora1");
-    Corretora* corretora2 = create_corretora(1, "Corretora2");
 
-    Carteira* cart1 = create_carteira(1, "Cart1");
-    Carteira* cart2 = create_carteira(2, "Cart2");
-    Carteira* cart3 = create_carteira(3, "Cart3");
-    Carteira* cart4 = create_carteira(4, "Cart4");
+    add_new_acao_disponivel(mercado, 1, "Apple");
 
-    add_corretora(mercado,corretora1);
-    add_corretora(mercado, corretora2);
+    add_new_corretora(mercado, 1, "Corretora1");
+    add_new_corretora(mercado, 1, "Corretora2");
 
-    add_cliente(corretora1, cart1);
-    add_cliente(corretora2, cart2);
-    add_cliente(corretora2, cart3);
+    add_new_cliente(mercado->corretoras[0], 1, "Cart1");
+    add_new_cliente(mercado->corretoras[1], 2, "Cart2");
+    add_new_cliente(mercado->corretoras[1], 3, "Cart3");
 
-    add_pedido_venda(acao1, 1, cart1, 10, 1.2f);
-    add_pedido_venda(acao1, 2, cart2, 10, 1.4f);
-    add_pedido_venda(acao1, 3, cart3, 10, 0.4f);
+    add_pedido_venda(mercado->acoeesDisponiveis[0], 1, mercado->corretoras[0]->clientes[0], 10, 1.2f);
+    add_pedido_venda(mercado->acoeesDisponiveis[0], 2, mercado->corretoras[1]->clientes[0], 10, 1.4f);
+    add_pedido_venda(mercado->acoeesDisponiveis[0], 3, mercado->corretoras[1]->clientes[1], 10, 0.4f);
 
-    add_pedido_compra(acao1, 1, cart1, 10, 1.4f);
-    add_pedido_compra(acao1, 2, cart2, 10, 1.2f);
-    add_pedido_compra(acao1, 3, cart3, 10, 2.4f);
+    add_pedido_compra(mercado->acoeesDisponiveis[0], 1, mercado->corretoras[0]->clientes[0], 10, 1.4f);
+    add_pedido_compra(mercado->acoeesDisponiveis[0], 2, mercado->corretoras[1]->clientes[0], 10, 1.2f);
+    add_pedido_compra(mercado->acoeesDisponiveis[0], 3, mercado->corretoras[1]->clientes[1], 10, 2.4f);
 
-    print_acao(acao1);
+    print_acao(mercado->acoeesDisponiveis[0]);
 
-    add_investidor_autonomo(mercado, cart4);
+    add_new_investidor_autonomo(mercado, 4, "Cart4");
+
+    destroy_mercado(mercado);
     
     return 0;
 }

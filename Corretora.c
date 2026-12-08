@@ -10,14 +10,14 @@ Corretora* create_corretora(int id, const char* nome){
         return NULL;
     }
 
-    Carteira** clientes = (Carteira**)malloc(sizeof(Carteira*) * CAPACIDA_INICIAL_CARTEIRA);
+    Carteira** clientes = (Carteira**)malloc(sizeof(Carteira*) * CAPACIDADE_INICIAL_CLIENTES);
 
     if(clientes == NULL){
         free(corretora);
         return NULL;
     }
 
-    char* corretoraNome = (char*)malloc(strlen(nome) * sizeof(char));
+    char* corretoraNome = (char*)malloc((strlen(nome) + 1) * sizeof(char));
 
     if(corretoraNome == NULL){
         free(corretora->clientes);
@@ -35,6 +35,7 @@ Corretora* create_corretora(int id, const char* nome){
     return corretora;
 }
 
+//Destruir uma corretora destroi os clientes (carteiras) associados
 int destroy_corretora(Corretora* corretora){
 
     if(!corretora){
@@ -45,19 +46,35 @@ int destroy_corretora(Corretora* corretora){
     {
         destroy_carteira(corretora->clientes[i]);
     }
+    free(corretora->clientes);
 
     free(corretora->nome);
-    free(corretora->clientes);
     free(corretora);
     return 0;
 }
 
+int add_new_cliente(Corretora* corretora, int id, const char* dono){
+    if(!corretora){
+        return -1;
+    }
+
+    Carteira* cliente = create_carteira(id, dono);
+    if(cliente == NULL){
+        return -1;
+    }
+
+    int out = add_cliente(corretora, cliente);
+    return out;
+}
+
+//Adiciona uma carteira a uma corretora com cliente
 int add_cliente(Corretora* corretora, Carteira* cliente){
 
     if(!corretora || !cliente){
         return -1;
     }
 
+    //Duplica o tamanho da array de clientes caso esteja cheia
     if(corretora->nClientes == corretora->capacidadeClientes){
         Carteira** newClientes = (Carteira**)realloc(corretora->clientes, sizeof(Carteira*) * corretora->capacidadeClientes * 2);
 
@@ -75,6 +92,8 @@ int add_cliente(Corretora* corretora, Carteira* cliente){
     return 0;
 }
 
+//Remove um cliente de uma corretora e da shift a array para que nao fiquem valores perdidos no meio da array
+//Remover uma carteira de uma corretora destroi a carteira
 int remove_cliente(Corretora* corretora, int id){
 
     if(!corretora){
@@ -114,6 +133,7 @@ Carteira* find_cliente(Corretora* corretora, int id){
     return NULL;
 }
 
+//Passa diretamente quantidade de acao da carteira vendedor para a carteida comprador, caso o vendedor tenha quantidade suficiente dessa acao
 int troca_cruzada(Carteira* vendedor, Carteira* comprador, int acaoId, unsigned int quantidade){
 
     if(!comprador || !vendedor){

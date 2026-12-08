@@ -9,6 +9,7 @@
 #define CAPACIDADE_INICIAL_INVESTIDORES 2
 #define CAPACIDADE_ACOES_DISPONIVEIS 2
 
+//Estrutura responsavel por manter a lista de todas as corretoras, a lista de todos os investidores autonomos e a lista de todas acoes disponiveis
 typedef struct{
     Corretora** corretoras;
     unsigned int nCorretoras;
@@ -18,7 +19,7 @@ typedef struct{
     unsigned int nInvestidoresAutonomos;
     unsigned int capacidadeInvestidoresAutonomos;
 
-    acao_instance**  acoeesDisponiveis;
+    Acao**  acoeesDisponiveis;
     unsigned int nAcoesDisponiveis;
     unsigned int capacidadeAcoes;
 } Mercado;
@@ -26,14 +27,17 @@ typedef struct{
 Mercado* create_mercado();
 int destroy_mercado(Mercado* mercado);
 
+int add_new_corretora(Mercado* meracdo, int id, const char* nome);
 int add_corretora(Mercado* mercado, Corretora* corretora);
 int remove_corretora(Mercado* mercado, int id);
 
+int add_new_investidor_autonomo(Mercado* mercado, int id, const char* dono);
 int add_investidor_autonomo(Mercado* mercado, Carteira* investidor);
 int remove_investidor_autonomo(Mercado* mercado, int id);
 
-int add_acoes_disponiveis(Mercado* mercado, Acao* acao, unsigned int quantidade);
-int remove_acoes_disponives(Mercado* mercado, Acao* acao, unsigned int quantidade);
+int add_new_acao_disponivel(Mercado* mercado ,int id, const char* nome);
+int add_acao_disponivel(Mercado* mercado, Acao* acao);
+int remove_acao_disponivel(Mercado* mercado, Acao* acao);
 
 int efetuar_transacoes(Mercado* mercado);
 

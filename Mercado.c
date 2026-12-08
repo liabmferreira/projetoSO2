@@ -27,7 +27,7 @@ Mercado* create_mercado(){
         return NULL;
     }
 
-    acao_instance** lista_acoes = (acao_instance**)malloc(sizeof(acao_instance*) * CAPACIDADE_ACOES_DISPONIVEIS);
+    Acao** lista_acoes = (Acao**)malloc(sizeof(Acao*) * CAPACIDADE_ACOES_DISPONIVEIS);
 
     if(lista_acoes == NULL){
         free(mercado);
@@ -52,6 +52,8 @@ Mercado* create_mercado(){
     return mercado;
 }
 
+//Destruir um mercado destroi tudo o que foi associado a esse mercado
+//O mercado é feito para ser usado apenas 1
 int destroy_mercado(Mercado* mercado){
     
     if(!mercado){
@@ -70,16 +72,33 @@ int destroy_mercado(Mercado* mercado){
     {
         destroy_carteira(mercado->investidoresAutonomos[i]);
     }
+    
+    free(mercado->investidoresAutonomos);
 
     for (size_t i = 0; i < mercado->nAcoesDisponiveis; i++)
     {
-        destroy_acao_instance(mercado->acoeesDisponiveis[i]);
+        destroy_acao(mercado->acoeesDisponiveis[i]);
     }
     
     free(mercado->acoeesDisponiveis);
 
     free(mercado);
     return 0;
+}
+
+//Cria uma nova corretora e adiciona-a diretamente ao mercado
+int add_new_corretora(Mercado* mercado, int id, const char* nome){
+    if(!mercado){
+        return -1;
+    }
+
+    Corretora* corretora = create_corretora(id, nome);
+    if(corretora == NULL){
+        return -1;
+    }
+
+    int out = add_corretora(mercado, corretora);
+    return out;
 }
 
 int add_corretora(Mercado* mercado, Corretora* corretora){
@@ -127,6 +146,20 @@ int remove_corretora(Mercado* mercado, int id){
     return -1;
 }
 
+int add_new_investidor_autonomo(Mercado* mercado ,int id, const char* dono){
+    if(!mercado){
+        return -1;
+    }
+
+    Carteira* investidor = create_carteira(id, dono);
+    if(investidor == NULL){
+        return -1;
+    }
+
+    int out = add_investidor_autonomo(mercado, investidor);
+    return out;
+}
+
 int add_investidor_autonomo(Mercado* mercado, Carteira* investidor){
     if(!investidor || !mercado){
         return -1;
@@ -170,26 +203,29 @@ int remove_investidor_autonomo(Mercado* mercado, int id){
     return -1;
 }
 
-int add_acoes_disponiveis(Mercado* mercado, Acao* acao, unsigned int quantidade){
+int add_new_acao_disponivel(Mercado* mercado ,int id, const char* nome){
+    if(!mercado){
+        return -1;
+    }
+
+    Acao* acao = create_acao(id, nome);
+    if(acao == NULL){
+        return -1;
+    }
+
+    int out = add_acao_disponivel(mercado, acao);
+    return out;
+}
+
+int add_acao_disponivel(Mercado* mercado, Acao* acao){
 
     if(!acao || !mercado){
         return -1;
     }
 
-    if(quantidade == 0){
-        return -1;
-    }
-
-    for (size_t i = 0; i < mercado->nAcoesDisponiveis; i++)
-    {
-        if(mercado->acoeesDisponiveis[i]->acao == acao){
-            mercado->acoeesDisponiveis[i]->quantidade += quantidade;
-            return 0;
-        }
-    }
-
+    //Duplica o tamanho da array caso ela esteja cheia
     if(mercado->nAcoesDisponiveis == mercado->capacidadeAcoes){
-        acao_instance** newAcoesDisponiveis = (acao_instance**)realloc(mercado->acoeesDisponiveis, sizeof(acao_instance*) * mercado->capacidadeAcoes * 2);
+        Acao** newAcoesDisponiveis = (Acao**)realloc(mercado->acoeesDisponiveis, sizeof(Acao*) * mercado->capacidadeAcoes * 2);
         if(newAcoesDisponiveis == NULL){
             return -1;
         }
@@ -198,32 +234,25 @@ int add_acoes_disponiveis(Mercado* mercado, Acao* acao, unsigned int quantidade)
         mercado->capacidadeAcoes*=2;
     }
 
-    mercado->acoeesDisponiveis[mercado->nAcoesDisponiveis]->acao = acao;
-    mercado->acoeesDisponiveis[mercado->nAcoesDisponiveis]->quantidade = quantidade;
+    //Caso a acao nao exista na lista cria uma nova copia dessa acao com a quantidade pedida e adiciona a lista
+    mercado->acoeesDisponiveis[mercado->nAcoesDisponiveis] = acao;
     mercado->nAcoesDisponiveis++;  
 
     return 0;
 }
 
-int remove_acoes_disponives(Mercado* mercado, Acao* acao, unsigned int quantidade){
+int remove_acao_disponivel(Mercado* mercado, Acao* acao){
     if(!acao || !mercado){
-        return -1;
-    }
-
-    if(quantidade == 0){
         return -1;
     }
 
     for (size_t i = 0; i < mercado->nAcoesDisponiveis; i++)
     {
-        if(mercado->acoeesDisponiveis[i]->acao == acao){
+        if(mercado->acoeesDisponiveis[i] == acao){
 
-            if(quantidade < mercado->acoeesDisponiveis[i]->quantidade){
-                mercado->acoeesDisponiveis[i]->quantidade -= quantidade;
-                return 0;
-            }
 
-            destroy_acao_instance(mercado->acoeesDisponiveis[i]);
+            //A acao é removida da lista e da shift a array para nao sobrarem valores perdidos
+            destroy_acao(mercado->acoeesDisponiveis[i]);
             for (size_t w = i; w < mercado->nAcoesDisponiveis - 1; w++)
             {
                 mercado->acoeesDisponiveis[w] = mercado->acoeesDisponiveis[w + 1];
@@ -236,8 +265,10 @@ int remove_acoes_disponives(Mercado* mercado, Acao* acao, unsigned int quantidad
     return -1;
 }
 
+//Funcao usada para verificar se existem correspondencias entre os pedidos de ccompra e venda de cada acao, se existirem devem ser efetuadas as trocas
 int efetuar_transacoes(Mercado* mercado){
-    
+
+
 }
 
 int find_investidor_corretoras(Mercado* mercado, int idInvestidor){
