@@ -24,7 +24,6 @@ typedef struct OrderBook{
 //Estrutura responsavel por guardar a informacao de uma acao
 //Para mudar a informacao de uma acao basta mudar o que está contido nesta estrutura, visto que todas as copias apontam para a mesma informacao
 typedef struct Acao{
-    int id;
     char* nome;
     OrderBook* orderBook;
     pthread_mutex_t mutex;
@@ -39,7 +38,7 @@ typedef struct acao_instance{
 
 /*------------------- Funcoes de criar acoes novas -------------------*/
 
-Acao* create_acao(int id, const char* nome);
+Acao* create_acao(const char* nome);
 int destroy_acao(Acao* acao);
 int troca_nome_acao(Acao* acao, const char* nome);
 int print_acao(Acao* acao);
@@ -54,9 +53,9 @@ int destroy_acao_instance(acao_instance* instance);
 OrderBook* create_orderBook();
 int destroy_orderBook(OrderBook* orderBook);
 
-int add_pedido_venda(Acao* acao, int id, Carteira* vendedor, unsigned int quantidade, float preco);
-int remove_pedido_venda(Acao* acao, int id);
+int add_pedido_venda(Acao* acao, Carteira* vendedor, unsigned int quantidade, float preco);
+int remove_pedido_venda(Acao* acao, PedidoTransacao* pedido);
 
-int add_pedido_compra(Acao* acao, int id, Carteira* comprador, unsigned int quantidade, float preco);
-int remove_pedido_compra(Acao* acao, int id);
+int add_pedido_compra(Acao* acao, Carteira* comprador, unsigned int quantidade, float preco);
+int remove_pedido_compra(Acao* acao, PedidoTransacao* pedido);
 #endif

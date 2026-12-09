@@ -4,31 +4,46 @@
 #include <stdio.h>
 
 
-Carteira* create_carteira(int id, const char* dono){
+Carteira* create_carteira(const char* dono, const char* corretora){
 
     Carteira* carteira = (Carteira*)malloc(sizeof(Carteira));
 
-    if(carteira == NULL){
+    if(!carteira){
         return NULL;
     }
 
     acao_instance** acoes = (acao_instance**)malloc(sizeof(acao_instance*) * CAPACIDADE_INICIAL_CARTEIRA);
 
-    if(acoes == NULL){
+    if(!acoes){
         free(carteira);
         return NULL;
     }
 
     char* donoCarteira = (char*)malloc((strlen(dono) + 1) * sizeof(char));
-    if(donoCarteira == NULL){
-        free(carteira->acoes);
+    if(!donoCarteira){
+        free(acoes);
         free(carteira);
         return NULL;
     }
+
+    if(!corretora){
+        char* corretoraCarteira = (char*)malloc((strlen(corretora) + 1) * sizeof(char));
+        if(!donoCarteira){
+            free(carteira->corretora);
+            free(carteira->acoes);
+            free(carteira);
+            return NULL;
+        }
+        carteira->corretora = corretoraCarteira;
+        strcpy(carteira->corretora, corretora);
+    }
+    else{
+        carteira->corretora = NULL;
+    }
+
     carteira->dono = donoCarteira;
     strcpy(carteira->dono, dono);
-
-    carteira->id = id; 
+ 
     carteira->nAcoes = 0;
     carteira->capacidade = CAPACIDADE_INICIAL_CARTEIRA;
     carteira->dinheiro = DINHEIRO_INICIAL_CARTEIRA;
@@ -61,10 +76,10 @@ int print_carteira(Carteira* carteira){
         return -1;
     }
 
-    printf("--- ID:%i %s %f$ ---\n", carteira->id, carteira->dono, carteira->dinheiro);
+    printf("--- %s %f$ ---\n", carteira->dono, carteira->dinheiro);
     for (size_t i = 0; i < carteira->nAcoes; i++)
     {
-        printf("ID: %i %s %i\n", carteira->acoes[i]->acao->id, carteira->acoes[i]->acao->nome, carteira->acoes[i]->quantidade);
+        printf("%s %i\n", carteira->acoes[i]->acao->nome, carteira->acoes[i]->quantidade);
     }
 
     return 0;
@@ -76,7 +91,7 @@ int trocar_dono_carteira(Carteira* carteira, const char* dono){
     }
 
     char* newDono = (char*)realloc(carteira->dono, (strlen(dono) + 1) * sizeof(char));
-    if(newDono == NULL){
+    if(!newDono){
         return -1;
     }
     carteira->dono = newDono;
@@ -95,21 +110,21 @@ int add_acao(Carteira* carteira, Acao* acao, unsigned int quantidade){
 
     for (size_t i = 0; i < carteira->nAcoes; i++)
     {
-        if(carteira->acoes[i]->acao->id == acao->id){
+        if(carteira->acoes[i]->acao == acao){
             carteira->acoes[i]->quantidade += quantidade;
             return 0;
         }
     } 
 
     acao_instance* instance = instance_acao(acao, quantidade);
-    if(instance == NULL){
+    if(!instance){
         return -1;
     }
 
     if(carteira->nAcoes == carteira->capacidade){
         acao_instance** newAcoes = (acao_instance**)realloc(carteira->acoes, carteira->capacidade * 2 * sizeof(acao_instance*));
 
-        if(newAcoes == NULL){
+        if(!newAcoes){
             destroy_acao_instance(instance);
             return -1;
         }
@@ -127,7 +142,7 @@ int add_acao(Carteira* carteira, Acao* acao, unsigned int quantidade){
 //Remove a quantidade especificada da copia da acao presente na carteira
 //Se o valor a remover for maior que a quantidade que a carteira possui, a copis da acao é removida da lista de cópia de acao
 //Para remover sempre a acao posso passar quantidade -1, como a quantidade é unsigned -1 resulta no valor maximo de unsigned int, que automaticamente elimina a acao da lista
-int remove_acao(Carteira* carteira, int idAcao, unsigned int quantidade){
+int remove_acao(Carteira* carteira, Acao* acao, unsigned int quantidade){
 
     if(!carteira){
         return -1;
@@ -135,7 +150,7 @@ int remove_acao(Carteira* carteira, int idAcao, unsigned int quantidade){
 
     for (size_t i = 0; i < carteira->nAcoes; i++)
     {
-        if(carteira->acoes[i]->acao->id == idAcao){
+        if(carteira->acoes[i]->acao == acao){
 
             //Remove a quantidade especificada caso o utilizador continue com quantidade positiva de acoes no fim da remocao
             if(carteira->acoes[i]->quantidade > quantidade){
@@ -157,18 +172,17 @@ int remove_acao(Carteira* carteira, int idAcao, unsigned int quantidade){
     return -1;
 }
 
-acao_instance* find_acao(Carteira* carteira, int idAcao){
-
-    if(!carteira){
+acao_instance* find_acao(Carteira* carteira, Acao* acao){
+    if(!carteira || !acao){
         return NULL;
     }
 
     for (size_t i = 0; i < carteira->nAcoes; i++)
     {
-        if(carteira->acoes[i]->acao->id == idAcao){
+        if(carteira->acoes[i]->acao == acao){
             return carteira->acoes[i];
         }
     }
-
+    
     return NULL;
 }

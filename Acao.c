@@ -15,7 +15,7 @@ int troca_nome_acao(Acao* acao, const char* nome){
 
     char* newNome = (char*)realloc(acao->nome ,(strlen(nome) + 1) * sizeof(char));
 
-    if(newNome == NULL){
+    if(!newNome){
         pthread_mutex_unlock(&acao->mutex);
         return -1;
     }
@@ -27,17 +27,17 @@ int troca_nome_acao(Acao* acao, const char* nome){
     return 0;
 }
 
-Acao* create_acao(int id, const char* nome){
+Acao* create_acao(const char* nome){
 
     Acao* acao = (Acao*)malloc(sizeof(Acao));
 
-    if(acao == NULL){
+    if(!acao){
         return NULL;
     }
 
     char* acaoNome = (char*)malloc((strlen(nome) + 1) * sizeof(char));
 
-    if(acaoNome == NULL){
+    if(!acaoNome){
         free(acao);
         return NULL;
     }
@@ -46,7 +46,7 @@ Acao* create_acao(int id, const char* nome){
     strcpy(acao->nome, nome);
 
     OrderBook* orderBook = create_orderBook();
-    if(orderBook == NULL){
+    if(!orderBook){
         free(acao->nome);
         free(acao);
         return NULL;
@@ -54,7 +54,6 @@ Acao* create_acao(int id, const char* nome){
 
     pthread_mutex_init(&acao->mutex, NULL);
 
-    acao->id = id;
     acao->orderBook = orderBook;
     return acao;
 }
@@ -81,7 +80,7 @@ int print_acao(Acao* acao){
         return -1;
     }
 
-    printf("ID: %i %s\n", acao->id, acao->nome);
+    printf("%s\n", acao->nome);
 
     printf("--- PEDIDOS VENDA ---\n");
     for (size_t i = 0; i < acao->orderBook->nPedidosVenda; i++)
@@ -112,7 +111,7 @@ acao_instance* instance_acao(Acao* acao, unsigned int quantidade){
     }
 
     acao_instance* instance = (acao_instance*)malloc(sizeof(acao_instance));
-    if(instance == NULL){
+    if(!instance){
         return NULL;
     }
 
@@ -137,18 +136,18 @@ int destroy_acao_instance(acao_instance* instance){
 OrderBook* create_orderBook(){
 
      OrderBook* orderBook = (OrderBook*)malloc(sizeof(OrderBook));
-    if(orderBook == NULL){
+    if(!orderBook){
         return NULL;
     }
 
     PedidoTransacao** listaPedidosCompra = (PedidoTransacao**)malloc(sizeof(PedidoTransacao*) * CAPACIDADE_INICIAL_PEDIDOS_TRANSACAO);
-    if(listaPedidosCompra == NULL){
+    if(!listaPedidosCompra){
         free(orderBook);
         return NULL;
     }
 
     PedidoTransacao** listaPedidosVenda = (PedidoTransacao**)malloc(sizeof(PedidoTransacao*) * CAPACIDADE_INICIAL_PEDIDOS_TRANSACAO);
-    if(listaPedidosVenda == NULL){
+    if(!listaPedidosVenda){
         free(orderBook);
         free(listaPedidosCompra);
         return NULL;
@@ -186,7 +185,7 @@ int destroy_orderBook(OrderBook* orderBook){
 }
 
 //Permite adicionar um pedido de venda de forma a que a lista de pedidos de venda fique sempre organizada do mais barato para o mais caro
-int add_pedido_venda(Acao* acao, int id, Carteira* vendedor, unsigned int quantidade, float preco){
+int add_pedido_venda(Acao* acao, Carteira* vendedor, unsigned int quantidade, float preco){
     if(!acao || !vendedor){
         return -1;
     }
@@ -194,7 +193,7 @@ int add_pedido_venda(Acao* acao, int id, Carteira* vendedor, unsigned int quanti
     //Duplica o tamanho da array de pedidos de venda caso esteja cheia
     if(acao->orderBook->nPedidosVenda == acao->orderBook->capacidadePedidosVenda){
         PedidoTransacao** newPedidosVenda = (PedidoTransacao**)realloc(acao->orderBook->pedidosVenda, acao->orderBook->capacidadePedidosVenda * 2 * sizeof(PedidoTransacao*));
-        if(newPedidosVenda == NULL){
+        if(!newPedidosVenda){
             return -1;
         }
         acao->orderBook->pedidosVenda = newPedidosVenda;
@@ -202,8 +201,8 @@ int add_pedido_venda(Acao* acao, int id, Carteira* vendedor, unsigned int quanti
     }
 
     //Cria o pedido em memoria e retorna erro se nao for possivel criar
-    PedidoTransacao* pedido = create_pedido(id, vendedor, quantidade, preco);
-    if(pedido == NULL){
+    PedidoTransacao* pedido = create_pedido(vendedor, quantidade, preco);
+    if(!pedido){
         return -1;
     }
 
@@ -231,14 +230,14 @@ int add_pedido_venda(Acao* acao, int id, Carteira* vendedor, unsigned int quanti
     return 0;
 }
 
-int remove_pedido_venda(Acao* acao, int id){
-    if(!acao){
+int remove_pedido_venda(Acao* acao, PedidoTransacao* pedidoVenda){
+    if(!acao || !pedidoVenda){
         return -1;
     }
 
     for (size_t i = 0; i < acao->orderBook->nPedidosVenda; i++)
     {
-        if(acao->orderBook->pedidosVenda[i]->id == id){
+        if(acao->orderBook->pedidosVenda[i] == pedidoVenda){
             //Da shift aos elemetos da array para a esquerda a comecar no elemento removido, assim a array nao fica com valores perdidos no meio
             for (size_t w = i; w < acao->orderBook->nPedidosVenda - 1; w++)         {
                 acao->orderBook->pedidosVenda[w] = acao->orderBook->pedidosVenda[w + 1];
@@ -251,8 +250,8 @@ int remove_pedido_venda(Acao* acao, int id){
     return -1;
 }
 
-//Permite adicionar um pedido de compra de forma a que a lista de pedidos de compra fique sempre organizada do mais caro para o mais barato
-int add_pedido_compra(Acao* acao, int id, Carteira* comprador, unsigned int quantidade, float preco){
+//Permite adicionar um pedido de compra de forma a que a lista de pedidos de compra fique sempre organizada por ordem de chegada
+int add_pedido_compra(Acao* acao, Carteira* comprador, unsigned int quantidade, float preco){
     if(!acao || !comprador){
         return -1;
     }
@@ -260,7 +259,7 @@ int add_pedido_compra(Acao* acao, int id, Carteira* comprador, unsigned int quan
     //Duplica o tamanho da array caso não exista mais espaço disponivel
     if(acao->orderBook->nPedidosCompra == acao->orderBook->capacidadePedidosCompra){
         PedidoTransacao** newPedidosCompra = (PedidoTransacao**)realloc(acao->orderBook->pedidosCompra, acao->orderBook->capacidadePedidosCompra * 2 * sizeof(PedidoTransacao*));
-        if(newPedidosCompra == NULL){
+        if(!newPedidosCompra){
             return -1;
         }
         acao->orderBook->pedidosCompra = newPedidosCompra;
@@ -268,36 +267,19 @@ int add_pedido_compra(Acao* acao, int id, Carteira* comprador, unsigned int quan
     }
 
     //Cria o pedido em memoria e retorna erro se nao for possivel criar
-    PedidoTransacao* pedido = create_pedido(id, comprador, quantidade, preco);
-    if(pedido == NULL){
+    PedidoTransacao* pedido = create_pedido(comprador, quantidade, preco);
+    if(!pedido){
         return -1;
     }
 
-    //Encontra o index em que o novo pedido deve ser introduzido
-    unsigned int index = 0;
-    for (size_t i = 0; i < acao->orderBook->nPedidosCompra; i++)
-    {
-        if(acao->orderBook->pedidosCompra[i]->preco < preco){
-            break;
-        }
-        index++;
-    }
-
-    //Da shift a array para a direita (do fim para o inicio) para caber o novo valor
-    if(acao->orderBook->nPedidosCompra != 0){
-        for (size_t i = acao->orderBook->nPedidosCompra; i > index; i--)
-        {
-            acao->orderBook->pedidosCompra[i] = acao->orderBook->pedidosCompra[i - 1];
-        }
-    }   
 
     //Define o pedido e incrementa o numero de nPedidos
-    acao->orderBook->pedidosCompra[index] = pedido;
+    acao->orderBook->pedidosCompra[acao->orderBook->nPedidosCompra] = pedido;
     acao->orderBook->nPedidosCompra++;
     return 0;
 }
 
-int remove_pedido_compra(Acao* acao, int id){
+int remove_pedido_compra(Acao* acao, PedidoTransacao* pedidoCompra){
 
     if(!acao){
         return -1;
@@ -305,7 +287,7 @@ int remove_pedido_compra(Acao* acao, int id){
 
     for (size_t i = 0; i < acao->orderBook->nPedidosCompra; i++)
     {
-        if(acao->orderBook->pedidosCompra[i]->id == id){
+        if(acao->orderBook->pedidosCompra[i] == pedidoCompra){
 
             //Da shift aos elemetos da array para a esquerda a comecar no elemento removido, assim a array nao fica com valores perdidos no meio
             for (size_t w = i; w < acao->orderBook->nPedidosCompra - 1; w++)         {

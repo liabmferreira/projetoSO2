@@ -2,7 +2,7 @@
 #include <stdlib.h>
 #include <stdio.h>
 
-PedidoTransacao* create_pedido(int id, Carteira* comprador, unsigned int quantidade, float preco){
+PedidoTransacao* create_pedido(Carteira* comprador, unsigned int quantidade, float preco){
 
     if(!comprador){
         return NULL;
@@ -14,11 +14,10 @@ PedidoTransacao* create_pedido(int id, Carteira* comprador, unsigned int quantid
 
     PedidoTransacao* pedido = (PedidoTransacao*)malloc(sizeof(PedidoTransacao));
 
-    if(pedido == NULL){
+    if(!pedido){
         return NULL;
     }
 
-    pedido->id = id;
     pedido->comprador = comprador;
     pedido->quantidade = quantidade;
     pedido->preco = preco;
@@ -40,7 +39,9 @@ int print_pedido(PedidoTransacao* pedido){
         return -1;
     }
 
-    printf("ID:%i Maker:%s quant:%i preco:%f\n", pedido->id, pedido->comprador->dono, pedido->quantidade, pedido->preco);
+    printf("Maker:%s quant:%i preco:%f\n", pedido->comprador->dono, pedido->quantidade, pedido->preco);
+
+    return 0;
 }
 
 int realizar_compra(Acao* acao, PedidoTransacao* pedidoCompra, PedidoTransacao* pedidoVenda){
@@ -71,7 +72,7 @@ int realizar_compra(Acao* acao, PedidoTransacao* pedidoCompra, PedidoTransacao* 
     pedidoVenda->comprador->dinheiro += valorTotal;
 
     add_acao(pedidoCompra->comprador, acao, qtdTransacao);
-    remove_acao(pedidoVenda->comprador, acao->id, qtdTransacao);
+    remove_acao(pedidoVenda->comprador, acao, qtdTransacao);
 
     return 0;
 }
