@@ -23,9 +23,9 @@ int main() {
     // (Ajusta conforme a função que tiveres para definir dinheiro, ex: cart1->dinheiro = 1000.0f;)
 
     // Distribuir ações iniciais pelas carteiras
-    add_acao(cart1, acao1, 50); // Alice tem 50 ações da Apple
-    add_acao(cart2, acao2, 30); // Bruno tem 30 ações da Tesla
-    add_acao(cart3, acao3, 40);
+    add_acao(cart1, acao1, 100); // Alice tem 50 ações da Apple
+    add_acao(cart2, acao2, 100); // Bruno tem 30 ações da Tesla
+    add_acao(cart3, acao3, 100);
 
     // Registar investidores e ações no mercado
     add_investidor(mercado, cart1);
@@ -53,7 +53,7 @@ int main() {
 
     for (size_t i = 0; i < 4; i++)
     {
-        dados[i] = (DadosThreadTrader){mercado, mercado->investidores[i], 10};
+        dados[i] = (DadosThreadTrader){mercado, mercado->investidores[i], 100};
         if (pthread_create(&threads[i], NULL, main_loop_trader, &dados[i]) != 0) {
             perror("Erro ao criar thread 1");
             return 1;
@@ -79,19 +79,13 @@ int main() {
     {
         print_acao(mercado->acoeesDisponiveis[i]);
     }
-    
-
-    // 6. Executar o ciclo de transações no mercado
-    //printf("A executar transacoes...\n");
-    //efetuar_transacoes(mercado);
-    //efetuar_transacoes(mercado);
-    //printf("\n\n");
 
     // 7. PRINT FINAL: Estado após as transações
     printf("=== ESTADO FINAL (APOS TRANSACOES) ===\n");
     print_carteira(cart1);
     print_carteira(cart2);
     print_carteira(cart3);
+    print_carteira(cart4);
     printf("\n\n");
 
     return 0;

@@ -50,6 +50,10 @@ int realizar_compra(Acao* acao, PedidoTransacao* pedidoCompra, PedidoTransacao* 
         return -1;
     }
 
+    if(pedidoCompra->comprador == pedidoVenda->comprador){
+        return -1;
+    }
+
    unsigned int qtdTransacao = pedidoCompra->quantidade;
 
     if (pedidoVenda->quantidade < qtdTransacao) {
@@ -71,8 +75,12 @@ int realizar_compra(Acao* acao, PedidoTransacao* pedidoCompra, PedidoTransacao* 
     pedidoCompra->comprador->dinheiro -= valorTotal;
     pedidoVenda->comprador->dinheiro += valorTotal;
 
+    pthread_mutex_lock(&pedidoCompra->comprador->mutex);
+    pthread_mutex_lock(&pedidoVenda->comprador->mutex);
     add_acao(pedidoCompra->comprador, acao, qtdTransacao);
     remove_acao(pedidoVenda->comprador, acao, qtdTransacao);
+    pthread_mutex_unlock(&pedidoCompra->comprador->mutex);
+    pthread_mutex_unlock(&pedidoVenda->comprador->mutex);
 
     return 0;
 }

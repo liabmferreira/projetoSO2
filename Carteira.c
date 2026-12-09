@@ -111,20 +111,16 @@ int add_acao(Carteira* carteira, Acao* acao, unsigned int quantidade){
         return -1;
     }
 
-    pthread_mutex_lock(&carteira->mutex);
-
     for (size_t i = 0; i < carteira->nAcoes; i++)
     {
         if(carteira->acoes[i]->acao == acao){
             carteira->acoes[i]->quantidade += quantidade;
-            pthread_mutex_unlock(&carteira->mutex);
             return 0;
         }
     } 
 
     acao_instance* instance = instance_acao(acao, quantidade);
     if(!instance){
-        pthread_mutex_unlock(&carteira->mutex);
         return -1;
     }
 
@@ -133,7 +129,6 @@ int add_acao(Carteira* carteira, Acao* acao, unsigned int quantidade){
 
         if(!newAcoes){
             destroy_acao_instance(instance);
-            pthread_mutex_unlock(&carteira->mutex);
             return -1;
         }
 
@@ -144,7 +139,6 @@ int add_acao(Carteira* carteira, Acao* acao, unsigned int quantidade){
     carteira->acoes[carteira->nAcoes] = instance;
     carteira->nAcoes++;
 
-    pthread_mutex_unlock(&carteira->mutex);
     return 0;
 }
 
@@ -157,8 +151,6 @@ int remove_acao(Carteira* carteira, Acao* acao, unsigned int quantidade){
         return -1;
     }
 
-    pthread_mutex_lock(&carteira->mutex);
-
     for (size_t i = 0; i < carteira->nAcoes; i++)
     {
         if(carteira->acoes[i]->acao == acao){
@@ -166,18 +158,15 @@ int remove_acao(Carteira* carteira, Acao* acao, unsigned int quantidade){
             //Remove a quantidade especificada caso o utilizador continue com quantidade positiva de acoes no fim da remocao
             if(carteira->acoes[i]->quantidade > quantidade){
                 carteira->acoes[i]->quantidade -= quantidade;
-                pthread_mutex_unlock(&carteira->mutex);
                 return 0;
             }
 
             //Apaga a copia de acao da lista e da shift a lista de copias de acoes para que nao fiquem valores perdidos no meio da array
-            destroy_acao_instance(carteira->acoes[i]);
             for (size_t w = i; w < carteira->nAcoes - 1; w++)
             {
                 carteira->acoes[w] = carteira->acoes[w+1];
             }
             carteira->nAcoes--;
-            pthread_mutex_unlock(&carteira->mutex);
             return 0;      
         }
     }

@@ -235,13 +235,13 @@ void *main_loop_mercado(void* args){
 
     ClearingHouse* clearingHouse = (ClearingHouse*)args;
 
-    char todosInativos = 1;
-    while (todosInativos)
+    char todosAtivos = 1;
+    while (todosAtivos)
     {
         for (size_t i = 0; i < clearingHouse->nInvestidores; i++)
         {
-            if(clearingHouse->investidores[i]->ativa == 1){
-                todosInativos = 0;
+            if(clearingHouse->investidores[i]->ativa == 0){
+                todosAtivos = 0;
             }
         }
         

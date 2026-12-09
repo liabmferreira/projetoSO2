@@ -191,6 +191,14 @@ int add_pedido_venda(Acao* acao, Carteira* vendedor, unsigned int quantidade, fl
         return -1;
     }
 
+    if(!find_acao(vendedor, acao)){
+        return -1;
+    }
+
+    if(find_acao(vendedor, acao)->quantidade < quantidade){
+        return -1;
+    }
+
     pthread_mutex_lock(&acao->mutex);
 
     //Duplica o tamanho da array de pedidos de venda caso esteja cheia
