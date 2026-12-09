@@ -186,14 +186,18 @@ int destroy_orderBook(OrderBook* orderBook){
 
 //Permite adicionar um pedido de venda de forma a que a lista de pedidos de venda fique sempre organizada do mais barato para o mais caro
 int add_pedido_venda(Acao* acao, Carteira* vendedor, unsigned int quantidade, float preco){
+
     if(!acao || !vendedor){
         return -1;
     }
+
+    pthread_mutex_lock(&acao->mutex);
 
     //Duplica o tamanho da array de pedidos de venda caso esteja cheia
     if(acao->orderBook->nPedidosVenda == acao->orderBook->capacidadePedidosVenda){
         PedidoTransacao** newPedidosVenda = (PedidoTransacao**)realloc(acao->orderBook->pedidosVenda, acao->orderBook->capacidadePedidosVenda * 2 * sizeof(PedidoTransacao*));
         if(!newPedidosVenda){
+            pthread_mutex_unlock(&acao->mutex);
             return -1;
         }
         acao->orderBook->pedidosVenda = newPedidosVenda;
@@ -203,6 +207,7 @@ int add_pedido_venda(Acao* acao, Carteira* vendedor, unsigned int quantidade, fl
     //Cria o pedido em memoria e retorna erro se nao for possivel criar
     PedidoTransacao* pedido = create_pedido(vendedor, quantidade, preco);
     if(!pedido){
+        pthread_mutex_unlock(&acao->mutex);
         return -1;
     }
 
@@ -227,6 +232,7 @@ int add_pedido_venda(Acao* acao, Carteira* vendedor, unsigned int quantidade, fl
     //Define o pedido e incrementa o numero de nPedidos
     acao->orderBook->pedidosVenda[index] = pedido;
     acao->orderBook->nPedidosVenda++;
+    pthread_mutex_unlock(&acao->mutex);
     return 0;
 }
 
@@ -234,6 +240,8 @@ int remove_pedido_venda(Acao* acao, PedidoTransacao* pedidoVenda){
     if(!acao || !pedidoVenda){
         return -1;
     }
+
+    pthread_mutex_lock(&acao->mutex);
 
     for (size_t i = 0; i < acao->orderBook->nPedidosVenda; i++)
     {
@@ -243,10 +251,12 @@ int remove_pedido_venda(Acao* acao, PedidoTransacao* pedidoVenda){
                 acao->orderBook->pedidosVenda[w] = acao->orderBook->pedidosVenda[w + 1];
             }
             acao->orderBook->nPedidosVenda--;
+            pthread_mutex_unlock(&acao->mutex);
             return 0;
         }
     }
     
+    pthread_mutex_unlock(&acao->mutex);
     return -1;
 }
 
@@ -256,10 +266,13 @@ int add_pedido_compra(Acao* acao, Carteira* comprador, unsigned int quantidade, 
         return -1;
     }
 
+    pthread_mutex_lock(&acao->mutex);
+
     //Duplica o tamanho da array caso não exista mais espaço disponivel
     if(acao->orderBook->nPedidosCompra == acao->orderBook->capacidadePedidosCompra){
         PedidoTransacao** newPedidosCompra = (PedidoTransacao**)realloc(acao->orderBook->pedidosCompra, acao->orderBook->capacidadePedidosCompra * 2 * sizeof(PedidoTransacao*));
         if(!newPedidosCompra){
+            pthread_mutex_unlock(&acao->mutex);
             return -1;
         }
         acao->orderBook->pedidosCompra = newPedidosCompra;
@@ -269,6 +282,7 @@ int add_pedido_compra(Acao* acao, Carteira* comprador, unsigned int quantidade, 
     //Cria o pedido em memoria e retorna erro se nao for possivel criar
     PedidoTransacao* pedido = create_pedido(comprador, quantidade, preco);
     if(!pedido){
+        pthread_mutex_unlock(&acao->mutex);
         return -1;
     }
 
@@ -276,6 +290,7 @@ int add_pedido_compra(Acao* acao, Carteira* comprador, unsigned int quantidade, 
     //Define o pedido e incrementa o numero de nPedidos
     acao->orderBook->pedidosCompra[acao->orderBook->nPedidosCompra] = pedido;
     acao->orderBook->nPedidosCompra++;
+    pthread_mutex_unlock(&acao->mutex);
     return 0;
 }
 
@@ -284,6 +299,8 @@ int remove_pedido_compra(Acao* acao, PedidoTransacao* pedidoCompra){
     if(!acao){
         return -1;
     }
+
+    pthread_mutex_lock(&acao->mutex);
 
     for (size_t i = 0; i < acao->orderBook->nPedidosCompra; i++)
     {
@@ -294,9 +311,11 @@ int remove_pedido_compra(Acao* acao, PedidoTransacao* pedidoCompra){
                 acao->orderBook->pedidosCompra[w] = acao->orderBook->pedidosCompra[w + 1];
             }
             acao->orderBook->nPedidosCompra--;
+            pthread_mutex_unlock(&acao->mutex);
             return 0;
         }
     }
     
+    pthread_mutex_unlock(&acao->mutex);
     return -1;
 }

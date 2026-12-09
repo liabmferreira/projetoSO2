@@ -26,7 +26,7 @@ Carteira* create_carteira(const char* dono, const char* corretora){
         return NULL;
     }
 
-    if(!corretora){
+    if(corretora){
         char* corretoraCarteira = (char*)malloc((strlen(corretora) + 1) * sizeof(char));
         if(!donoCarteira){
             free(carteira->corretora);
@@ -44,6 +44,8 @@ Carteira* create_carteira(const char* dono, const char* corretora){
     carteira->dono = donoCarteira;
     strcpy(carteira->dono, dono);
  
+    pthread_mutex_init(&carteira->mutex, NULL);
+    carteira->ativa = 1;
     carteira->nAcoes = 0;
     carteira->capacidade = CAPACIDADE_INICIAL_CARTEIRA;
     carteira->dinheiro = DINHEIRO_INICIAL_CARTEIRA;
@@ -63,6 +65,7 @@ int destroy_carteira(Carteira* carteira){
         destroy_acao_instance(carteira->acoes[i]);
     }
 
+    pthread_mutex_destroy(&carteira->mutex);
     free(carteira->acoes);
     free(carteira->dono);
     free(carteira);
@@ -108,16 +111,20 @@ int add_acao(Carteira* carteira, Acao* acao, unsigned int quantidade){
         return -1;
     }
 
+    pthread_mutex_lock(&carteira->mutex);
+
     for (size_t i = 0; i < carteira->nAcoes; i++)
     {
         if(carteira->acoes[i]->acao == acao){
             carteira->acoes[i]->quantidade += quantidade;
+            pthread_mutex_unlock(&carteira->mutex);
             return 0;
         }
     } 
 
     acao_instance* instance = instance_acao(acao, quantidade);
     if(!instance){
+        pthread_mutex_unlock(&carteira->mutex);
         return -1;
     }
 
@@ -126,6 +133,7 @@ int add_acao(Carteira* carteira, Acao* acao, unsigned int quantidade){
 
         if(!newAcoes){
             destroy_acao_instance(instance);
+            pthread_mutex_unlock(&carteira->mutex);
             return -1;
         }
 
@@ -136,6 +144,7 @@ int add_acao(Carteira* carteira, Acao* acao, unsigned int quantidade){
     carteira->acoes[carteira->nAcoes] = instance;
     carteira->nAcoes++;
 
+    pthread_mutex_unlock(&carteira->mutex);
     return 0;
 }
 
@@ -148,6 +157,8 @@ int remove_acao(Carteira* carteira, Acao* acao, unsigned int quantidade){
         return -1;
     }
 
+    pthread_mutex_lock(&carteira->mutex);
+
     for (size_t i = 0; i < carteira->nAcoes; i++)
     {
         if(carteira->acoes[i]->acao == acao){
@@ -155,6 +166,7 @@ int remove_acao(Carteira* carteira, Acao* acao, unsigned int quantidade){
             //Remove a quantidade especificada caso o utilizador continue com quantidade positiva de acoes no fim da remocao
             if(carteira->acoes[i]->quantidade > quantidade){
                 carteira->acoes[i]->quantidade -= quantidade;
+                pthread_mutex_unlock(&carteira->mutex);
                 return 0;
             }
 
@@ -165,6 +177,7 @@ int remove_acao(Carteira* carteira, Acao* acao, unsigned int quantidade){
                 carteira->acoes[w] = carteira->acoes[w+1];
             }
             carteira->nAcoes--;
+            pthread_mutex_unlock(&carteira->mutex);
             return 0;      
         }
     }
@@ -185,4 +198,40 @@ acao_instance* find_acao(Carteira* carteira, Acao* acao){
     }
     
     return NULL;
+}
+
+void *main_loop_trader(void* args){
+
+    DadosThreadTrader* dados = (DadosThreadTrader*)args;
+
+    printf("%s a correr\n", dados->carteira->dono);
+
+    for (size_t i = 0; i <  dados->nAcoes; i++)
+    {
+       unsigned char operacao = i % 2;
+
+       switch (operacao)
+       {    
+            case 0:
+                int acaoCompra = rand() % dados->mercado->nAcoesDisponiveis;
+                int quantidadeCompra = (rand() % 19) + 1;
+                float precoCompra = (rand() % 29) + 1;
+
+                add_pedido_compra(dados->mercado->acoeesDisponiveis[acaoCompra], dados->carteira, quantidadeCompra, precoCompra); 
+                break;
+            case 1:
+                if(dados->carteira->nAcoes == 0){
+                    break;
+                }
+                int acaoVenda = rand() % dados->carteira->nAcoes;
+                int quantidadeVenda = (rand() % 19) + 1;
+                float precoVenda = (rand() % 29) + 1;
+
+                add_pedido_venda(dados->carteira->acoes[acaoVenda]->acao, dados->carteira, quantidadeVenda, precoVenda); 
+                break;
+       }
+    }  
+    
+    dados->carteira->ativa = 0;
+    return 0;
 }

@@ -2,18 +2,22 @@
 #include "Carteira.h"
 #include "ClearingHouse.h"
 #include <stdio.h>
+#include <stdlib.h>
+
 int main() {
     // 1. Criar ativos (ações)
     Acao* acao1 = create_acao("Apple");
     Acao* acao2 = create_acao("Tesla");
+    Acao* acao3 = create_acao("Mc");
 
     // 2. Criar o mercado
-    Mercado* mercado = create_mercado();
+    ClearingHouse* mercado = create_mercado();
 
     // 3. Criar carteiras (investidores)
     Carteira* cart1 = create_carteira("Alice", NULL);
     Carteira* cart2 = create_carteira("Bruno", NULL);
     Carteira* cart3 = create_carteira("Carla", NULL);
+    Carteira* cart4 = create_carteira("Pedro", NULL);
 
     // Dar dinheiro inicial às carteiras para poderem transacionar
     // (Ajusta conforme a função que tiveres para definir dinheiro, ex: cart1->dinheiro = 1000.0f;)
@@ -21,37 +25,67 @@ int main() {
     // Distribuir ações iniciais pelas carteiras
     add_acao(cart1, acao1, 50); // Alice tem 50 ações da Apple
     add_acao(cart2, acao2, 30); // Bruno tem 30 ações da Tesla
+    add_acao(cart3, acao3, 40);
 
     // Registar investidores e ações no mercado
     add_investidor(mercado, cart1);
     add_investidor(mercado, cart2);
     add_investidor(mercado, cart3);
+    add_investidor(mercado, cart4);
 
     add_acao_disponivel(mercado, acao1);
     add_acao_disponivel(mercado, acao2);
+    add_acao_disponivel(mercado, acao3);
 
     // 4. PRINT INICIAL: Estado antes das transações
     printf("=== ESTADO INICIAL ===\n");
     print_carteira(cart1);
     print_carteira(cart2);
     print_carteira(cart3);
+    print_carteira(cart4);
     printf("\n\n");
 
-    // 5. Adicionar vários pedidos de compra e venda
-    // Apple (Acao 1)
-    add_pedido_venda(acao1, cart1, 20, 1.2f); // Alice quer vender 20 a 1.2
-    add_pedido_compra(acao1, cart2, 10, 1.4f); // Bruno quer comprar 10 a 1.4
-    add_pedido_compra(acao1, cart3, 15, 1.3f); // Carla quer comprar 15 a 1.3
+    pthread_t threads[4];
+    pthread_t clearing_house;
+    DadosThreadTrader dados[4];
 
-    // Tesla (Acao 2)
-    add_pedido_venda(acao2, cart2, 10, 5.0f); // Bruno quer vender 10 a 5.0
-    add_pedido_compra(acao2, cart3, 10, 5.5f); // Carla quer comprar 10 a 5.5
+    srand(time(NULL));
+
+    for (size_t i = 0; i < 4; i++)
+    {
+        dados[i] = (DadosThreadTrader){mercado, mercado->investidores[i], 10};
+        if (pthread_create(&threads[i], NULL, main_loop_trader, &dados[i]) != 0) {
+            perror("Erro ao criar thread 1");
+            return 1;
+        }
+    }
+
+    for (size_t i = 0; i < mercado->nAcoesDisponiveis; i++)
+    {
+        print_acao(mercado->acoeesDisponiveis[i]);
+    }
+
+    if (pthread_create(&clearing_house, NULL, main_loop_mercado, (void*)mercado) != 0) {
+        perror("Erro ao criar thread 1");
+        return 1;
+    }
+
+    for (size_t i = 0; i < 4; i++){
+        pthread_join(threads[i], NULL);
+    }
+    pthread_join(clearing_house, NULL);
+
+    for (size_t i = 0; i < mercado->nAcoesDisponiveis; i++)
+    {
+        print_acao(mercado->acoeesDisponiveis[i]);
+    }
+    
 
     // 6. Executar o ciclo de transações no mercado
-    printf("A executar transacoes...\n");
-    efetuar_transacoes(mercado);
-    efetuar_transacoes(mercado);
-    printf("\n\n");
+    //printf("A executar transacoes...\n");
+    //efetuar_transacoes(mercado);
+    //efetuar_transacoes(mercado);
+    //printf("\n\n");
 
     // 7. PRINT FINAL: Estado após as transações
     printf("=== ESTADO FINAL (APOS TRANSACOES) ===\n");
@@ -59,10 +93,6 @@ int main() {
     print_carteira(cart2);
     print_carteira(cart3);
     printf("\n\n");
-
-    // Ver o livro de ordens e estado final de cada ação
-    print_acao(acao1);
-    print_acao(acao2);
 
     return 0;
 }

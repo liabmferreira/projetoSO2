@@ -16,18 +16,19 @@ typedef struct{
     Acao**  acoeesDisponiveis;
     unsigned int nAcoesDisponiveis;
     unsigned int capacidadeAcoes;
-} Mercado;
+} ClearingHouse;
 
-Mercado* create_mercado();
-int destroy_mercado(Mercado* mercado);
+ClearingHouse* create_mercado();
+int destroy_mercado(ClearingHouse* mercado);
 
-int add_new_investidor(Mercado* mercado, const char* dono, const char* corretora);
-int add_investidor(Mercado* mercado, Carteira* investidor);
-int remove_investidor(Mercado* mercado, Carteira* carteira);
+int add_new_investidor(ClearingHouse* mercado, const char* dono, const char* corretora);
+int add_investidor(ClearingHouse* mercado, Carteira* investidor);
+int remove_investidor(ClearingHouse* mercado, Carteira* carteira);
 
-int add_new_acao_disponivel(Mercado* mercado , const char* nome);
-int add_acao_disponivel(Mercado* mercado, Acao* acao);
-int remove_acao_disponivel(Mercado* mercado, Acao* acao);
+int add_new_acao_disponivel(ClearingHouse* mercado , const char* nome);
+int add_acao_disponivel(ClearingHouse* mercado, Acao* acao);
+int remove_acao_disponivel(ClearingHouse* mercado, Acao* acao);
 
-int efetuar_transacoes(Mercado* mercado);
+int efetuar_transacoes(ClearingHouse* mercado);
+void *main_loop_mercado(void* args);
 #endif

@@ -5,9 +5,9 @@
 #include <stdlib.h>
 #include <stdio.h>
 
-Mercado* create_mercado(){
+ClearingHouse* create_mercado(){
 
-    Mercado* mercado = (Mercado*)malloc(sizeof(Mercado));
+    ClearingHouse* mercado = (ClearingHouse*)malloc(sizeof(ClearingHouse));
 
     if(!mercado){
         return NULL;
@@ -42,7 +42,7 @@ Mercado* create_mercado(){
 
 //Destruir um mercado destroi tudo o que foi associado a esse mercado
 //O mercado é feito para ser usado apenas 1
-int destroy_mercado(Mercado* mercado){
+int destroy_mercado(ClearingHouse* mercado){
     
     if(!mercado){
         return -1;
@@ -68,7 +68,7 @@ int destroy_mercado(Mercado* mercado){
 }
 
 
-int add_new_investidor(Mercado* mercado, const char* dono, const char* corretora){
+int add_new_investidor(ClearingHouse* mercado, const char* dono, const char* corretora){
     if(!mercado){
         return -1;
     }
@@ -82,7 +82,7 @@ int add_new_investidor(Mercado* mercado, const char* dono, const char* corretora
     return out;
 }
 
-int add_investidor(Mercado* mercado, Carteira* investidor){
+int add_investidor(ClearingHouse* mercado, Carteira* investidor){
     if(!investidor || !mercado){
         return -1;
     }
@@ -104,7 +104,7 @@ int add_investidor(Mercado* mercado, Carteira* investidor){
     return 0;
 }
 
-int remove_investidor(Mercado* mercado, Carteira* investidor){
+int remove_investidor(ClearingHouse* mercado, Carteira* investidor){
     if(!mercado){
         return -1;
     }
@@ -125,7 +125,7 @@ int remove_investidor(Mercado* mercado, Carteira* investidor){
     return -1;
 }
 
-int add_new_acao_disponivel(Mercado* mercado, const char* nome){
+int add_new_acao_disponivel(ClearingHouse* mercado, const char* nome){
     if(!mercado){
         return -1;
     }
@@ -139,7 +139,7 @@ int add_new_acao_disponivel(Mercado* mercado, const char* nome){
     return out;
 }
 
-int add_acao_disponivel(Mercado* mercado, Acao* acao){
+int add_acao_disponivel(ClearingHouse* mercado, Acao* acao){
 
     if(!acao || !mercado){
         return -1;
@@ -163,7 +163,7 @@ int add_acao_disponivel(Mercado* mercado, Acao* acao){
     return 0;
 }
 
-int remove_acao_disponivel(Mercado* mercado, Acao* acao){
+int remove_acao_disponivel(ClearingHouse* mercado, Acao* acao){
     if(!acao || !mercado){
         return -1;
     }
@@ -188,7 +188,7 @@ int remove_acao_disponivel(Mercado* mercado, Acao* acao){
 }
 
 //Funcao usada para verificar se existem correspondencias entre os pedidos de ccompra e venda de cada acao, se existirem devem ser efetuadas as trocas
-int efetuar_transacoes(Mercado* mercado){
+int efetuar_transacoes(ClearingHouse* mercado){
     if(!mercado){
         return -1;
     }
@@ -228,5 +228,25 @@ int efetuar_transacoes(Mercado* mercado){
         }    
     } 
     
+    return 0;
+}
+
+void *main_loop_mercado(void* args){
+
+    ClearingHouse* clearingHouse = (ClearingHouse*)args;
+
+    char todosInativos = 1;
+    while (todosInativos)
+    {
+        for (size_t i = 0; i < clearingHouse->nInvestidores; i++)
+        {
+            if(clearingHouse->investidores[i]->ativa == 1){
+                todosInativos = 0;
+            }
+        }
+        
+        efetuar_transacoes((ClearingHouse*)args);
+    }
+
     return 0;
 }
